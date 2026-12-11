@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA ONE · 3D 互动产品官网</title>
+<script src="https://cdn.staticfile.net/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#05060a; --panel:#0b0e16; --line:rgba(255,255,255,.08);
+  --text:#eef1f8; --muted:#8b93a7; --accent:#5eead4; --accent2:#818cf8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+::selection{background:var(--accent);color:#041210}
+
+/* ===== Hero ===== */
+.hero{position:relative;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#stage{position:absolute;inset:0;cursor:grab}
+#stage:active{cursor:grabbing}
+.hero-veil{position:absolute;inset:0;background:
+  radial-gradient(ellipse 55% 45% at 68% 42%, rgba(94,234,212,.12), transparent 60%),
+  radial-gradient(ellipse 40% 40% at 22% 70%, rgba(129,140,248,.14), transparent 60%),
+  linear-gradient(180deg, rgba(5,6,10,.2) 0%, transparent 30%, rgba(5,6,10,.85) 100%);pointer-events:none}
+.nav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;padding:22px 46px;z-index:10}
+.nav .logo{font-weight:900;font-size:19px;letter-spacing:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav .links{margin-left:auto;display:flex;gap:30px;font-size:13px;color:var(--muted)}
+.nav .links a{color:var(--muted);text-decoration:none;transition:.2s}
+.nav .links a:hover{color:var(--accent)}
+.hero-copy{position:absolute;left:46px;top:50%;transform:translateY(-56%);max-width:520px;z-index:5}
+.hero-copy .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);border:1px solid rgba(94,234,212,.35);border-radius:20px;padding:5px 14px;letter-spacing:2px;background:rgba(94,234,212,.06)}
+.hero-copy h1{font-size:64px;font-weight:900;letter-spacing:2px;line-height:1.08;margin:22px 0 10px}
+.hero-copy h1 .grad{background:linear-gradient(90deg,#5eead4,#818cf8 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-copy .slogan{font-size:17px;color:var(--muted);line-height:1.8}
+.hero-copy .cta-row{display:flex;gap:14px;margin-top:34px}
+.btn{border:none;cursor:pointer;border-radius:12px;padding:13px 28px;font-size:14.5px;font-weight:700;transition:.2s;letter-spacing:1px}
+.btn.main{background:linear-gradient(135deg,#5eead4,#38bdf8);color:#04211c;box-shadow:0 8px 30px rgba(94,234,212,.35)}
+.btn.main:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(94,234,212,.5)}
+.btn.dark{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line)}
+.btn.dark:hover{border-color:var(--accent);color:var(--accent)}
+.hero-copy .stats{display:flex;gap:36px;margin-top:44px}
+.hero-copy .stats .st b{font-size:26px;font-weight:800;color:var(--text)}
+.hero-copy .stats .st span{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.drag-hint{position:absolute;right:46px;bottom:34px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;z-index:5;letter-spacing:1px}
+.drag-hint .pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pl 1.6s infinite}
+@keyframes pl{50%{opacity:.25;transform:scale(.8)}}
+.scroll-cue{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);color:var(--muted);font-size:11px;letter-spacing:3px;z-index:5}
+.scroll-cue::after{content:"";display:block;width:1px;height:26px;background:linear-gradient(180deg,var(--accent),transparent);margin:8px auto 0;animation:cue 1.8s infinite}
+@keyframes cue{0%{transform:scaleY(.3);transform-origin:top}60%{transform:scaleY(1)}100%{transform:scaleY(.3);transform-origin:bottom}}
+
+/* ===== 区块 ===== */
+section{padding:110px 46px;max-width:1200px;margin:0 auto}
+.sec-head{text-align:center;margin-bottom:64px}
+.sec-head .tag{font-size:12px;letter-spacing:4px;color:var(--accent);text-transform:uppercase}
+.sec-head h2{font-size:38px;font-weight:900;margin-top:14px;letter-spacing:1px}
+.sec-head p{color:var(--muted);margin-top:12px;font-size:15px}
+.reveal{opacity:0;transform:translateY(36px);transition:.8s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* 特性卡片 */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.feat{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:20px;padding:30px 26px;transition:.3s;position:relative;overflow:hidden}
+.feat:hover{transform:translateY(-6px);border-color:rgba(94,234,212,.4);box-shadow:0 20px 50px rgba(94,234,212,.1)}
+.feat .ic{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.25);margin-bottom:20px}
+.feat h3{font-size:17px;margin-bottom:10px}
+.feat p{font-size:13.5px;color:var(--muted);line-height:1.9}
+.feat .big{position:absolute;right:16px;top:12px;font-size:40px;font-weight:900;color:rgba(94,234,212,.12);letter-spacing:1px}
+
+/* 配色实验室 */
+.lab{background:linear-gradient(180deg,rgba(129,140,248,.06),rgba(94,234,212,.04));border:1px solid var(--line);border-radius:26px;padding:60px 50px;display:grid;grid-template-columns:1fr 400px;gap:50px;align-items:center}
+@media(max-width:960px){.lab{grid-template-columns:1fr;padding:40px 26px}}
+.lab h2{font-size:30px;font-weight:900}
+.lab p{color:var(--muted);font-size:14.5px;line-height:1.9;margin-top:14px}
+.swatches{display:flex;gap:16px;margin-top:30px;flex-wrap:wrap}
+.sw{width:58px;height:58px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.2s;position:relative;box-shadow:inset 0 -8px 14px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.35)}
+.sw:hover{transform:scale(1.1)}
+.sw.on{border-color:#fff;transform:scale(1.14)}
+.sw .nm{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
+.lab-preview{display:flex;justify-content:center}
+.lab-preview canvas{max-width:100%;height:auto}
+
+/* 规格表 */
+.spec{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.spec .cell{background:var(--panel);padding:26px 30px;transition:.2s}
+.spec .cell:hover{background:#10141f}
+.spec .cell .k{font-size:12px;color:var(--muted);letter-spacing:1px}
+.spec .cell .v{font-size:22px;font-weight:800;margin-top:8px}
+.spec .cell .v small{font-size:12px;color:var(--accent);font-weight:700;margin-left:6px}
+
+/* CTA */
+.cta{background:linear-gradient(135deg,rgba(94,234,212,.14),rgba(129,140,248,.14));border:1px solid rgba(94,234,212,.3);border-radius:26px;padding:70px 40px;text-align:center}
+.cta h2{font-size:32px;font-weight:900}
+.cta p{color:var(--muted);margin:14px 0 30px;font-size:15px}
+footer{text-align:center;color:#525a6e;font-size:12px;padding:40px 0 34px;letter-spacing:1px}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <div id="stage"></div>
+  <div class="hero-veil"></div>
+  <div class="nav">
+    <div class="logo">AURA ONE</div>
+    <div class="links">
+      <a href="#features">核心特性</a><a href="#lab">配色实验室</a><a href="#specs">技术规格</a><a href="#buy">立即预订</a>
+    </div>
+  </div>
+  <div class="hero-copy">
+    <span class="kicker">● 全新一代旗舰降噪耳机</span>
+    <h1>听见<span class="grad">纯粹</span>的<br>声音世界</h1>
+    <div class="slogan">AURA ONE 旗舰头戴耳机 —— 40dB 主动降噪 / Hi-Res 双金标认证 / 60 小时超长续航，指尖拖动 3D 模型，360° 欣赏工业设计。</div>
+    <div class="cta-row">
+      <button class="btn main" onclick="document.getElementById('buy').scrollIntoView()">立即预订 ¥1,299</button>
+      <button class="btn dark" onclick="document.getElementById('features').scrollIntoView()">了解特性 ↓</button>
+    </div>
+    <div class="stats">
+      <div class="st"><b>-40dB</b><span>主动降噪深度</span></div>
+      <div class="st"><b>60h</b><span>单次续航</span></div>
+      <div class="st"><b>Hi-Res</b><span>双金标认证</span></div>
+      <div class="st"><b>38g</b><span>单耳重量</span></div>
+    </div>
+  </div>
+  <div class="drag-hint"><span class="pulse"></span>拖动旋转 · 滚轮缩放</div>
+  <div class="scroll-cue">SCROLL</div>
+</div>
+
+<!-- ============ 特性 ============ -->
+<section id="features">
+  <div class="sec-head reveal">
+    <div class="tag">Features</div>
+    <h2>为声音而生的黑科技</h2>
+    <p>三大自研声学技术，把录音棚装进耳罩</p>
+  </div>
+  <div class="feat-grid">
+    <div class="feat reveal"><div class="big">01</div><div class="ic">🎧</div>
+      <h3>自适应主动降噪</h3>
+      <p>双馈 ANC 3.0 实时感知环境声场，地铁、机舱、咖啡馆自动匹配降噪曲线，最深可达 -40dB，通透模式一键切换。</p></div>
+    <div class="feat reveal"><div class="big">02</div><div class="ic">🎵</div>
+      <h3>Hi-Res 双金标音质</h3>
+      <p>40mm 复合镀铍振膜 + LDAC 高解析传输，频响覆盖 10Hz-40kHz，支持空间音效与头部追踪，声场随你而动。</p></div>
+    <div class="feat reveal"><div class="big">03</div><div class="ic">🔋</div>
+      <h3>60 小时超长续航</h3>
+      <p>开降噪 42 小时 / 关降噪 60 小时，快充 10 分钟畅听 8 小时，Type-C 与手机反向充电协议，长途飞行无焦虑。</p></div>
+  </div>
+</section>
+
+<!-- ============ 配色实验室 ============ -->
+<section id="lab">
+  <div class="lab reveal">
+    <div>
+      <div class="tag" style="font-size:12px;letter-spacing:4px;color:var(--accent2)">Color Lab</div>
+      <h2 style="margin-top:14px">配色实验室</h2>
+      <p>四款年度配色，随光线流转呈现不同质感。点击色卡，右侧 3D 模型实时换色 —— 这正是我们能为你的产品官网实现的互动效果。</p>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="lab-preview"><canvas id="miniStage" width="380" height="300" style="cursor:grab"></canvas></div>
+  </div>
+</section>
+
+<!-- ============ 规格 ============ -->
+<section id="specs">
+  <div class="sec-head reveal">
+    <div class="tag">Specs</div>
+    <h2>技术规格</h2>
+  </div>
+  <div class="spec reveal">
+    <div class="cell"><div class="k">驱动单元</div><div class="v">40mm 镀铍振膜<small>Hi-Res</small></div></div>
+    <div class="cell"><div class="k">频响范围</div><div class="v">10Hz – 40kHz</div></div>
+    <div class="cell"><div class="k">降噪深度</div><div class="v">-40dB<small>双馈 ANC 3.0</small></div></div>
+    <div class="cell"><div class="k">蓝牙协议</div><div class="v">LDAC / AAC<small>5.4</small></div></div>
+    <div class="cell"><div class="k">续航时间</div><div class="v">60h<small>10min 快充=8h</small></div></div>
+    <div class="cell"><div class="k">整机重量</div><div class="v">268g<small>亲肤蛋白皮</small></div></div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section id="buy">
+  <div class="cta reveal">
+    <h2>首发限量预订 · 赠旅行收纳包</h2>
+    <p>11 月 11 日正式发售，预订用户享 12 期免息与延保一年</p>
+    <button class="btn main" onclick="alert('演示站点：此处接入电商下单流程')">立即预订 ¥1,299</button>
+  </div>
+</section>
+
+<footer>AURA ONE · 3D 互动产品展示站演示 · WebGL + Three.js 构建</footer>
+
+<script>
+/* ================= 3D 场景 ================= */
+const COLORS = [
+  {name:"极夜黑", hex:0x1b1f2a, sw:"#1b1f2a"},
+  {name:"晨雾白", hex:0xe8e6e1, sw:"#e8e6e1"},
+  {name:"薄荷绿", hex:0x5eead4, sw:"#5eead4"},
+  {name:"星尘紫", hex:0x818cf8, sw:"#818cf8"},
+];
+let curColor = 0;
+
+function buildHeadphone(){
+  const g = new THREE.Group();
+  const matBody = new THREE.MeshStandardMaterial({color:COLORS[curColor].hex, metalness:.55, roughness:.32});
+  const matDark = new THREE.MeshStandardMaterial({color:0x0d0f14, metalness:.4, roughness:.5});
+  const matRing = new THREE.MeshStandardMaterial({color:0x5eead4, metalness:.8, roughness:.25, emissive:0x1a4a42, emissiveIntensity:.4});
+
+  // 头梁（弧形管）
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1.28, .10, 24, 80, Math.PI), matBody);
+  band.rotation.z = 0; band.position.y = .35; g.add(band);
+  const bandPad = new THREE.Mesh(new THREE.TorusGeometry(1.13, .075, 20, 60, Math.PI*0.62), matDark);
+  bandPad.position.y = .32; bandPad.rotation.z = Math.PI*(1-0.31); g.add(bandPad);
+
+  // 左右耳罩
+  [-1, 1].forEach(side=>{
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.62, .66, .3, 48), matBody);
+    cup.rotation.z = Math.PI/2;
+    cup.position.set(side*1.24, -.18, 0);
+    g.add(cup);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.55, .045, 20, 60), matRing);
+    rim.rotation.y = Math.PI/2;
+    rim.position.set(side*1.4, -.18, 0);
+    g.add(rim);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .16, 48), matDark);
+    pad.rotation.z = Math.PI/2;
+    pad.position.set(side*1.46, -.18, 0);
+    g.add(pad);
+    // 连接臂
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .55, 20), matDark);
+    arm.position.set(side*1.24, .42, 0);
+    g.add(arm);
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(.09, 20, 20), matDark);
+    joint.position.set(side*1.24, .68, 0);
+    g.add(joint);
+  });
+  // LOGO 点
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(.16, 32), matRing);
+  dot.position.set(0, -.18, 1.5); g.add(dot.clone());
+  dot.position.z = -1.5; dot.rotation.y = Math.PI; g.add(dot);
+  return g;
+}
+
+/* ---- 主舞台 ---- */
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, .1, 100);
+camera.position.set(0, 0, 6.2);
+
+scene.add(new THREE.AmbientLight(0xffffff, .5));
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(4, 5, 6); scene.add(key);
+const rim1 = new THREE.DirectionalLight(0x5eead4, 1.4); rim1.position.set(-6, 2, -4); scene.add(rim1);
+const rim2 = new THREE.DirectionalLight(0x818cf8, 1.1); rim2.position.set(6, -3, -5); scene.add(rim2);
+
+let hp = buildHeadphone(); scene.add(hp);
+let rotY = .6, rotX = -.08, targetRotY = .6, targetRotX = -.08, autoRotate = true;
+
+/* 粒子星尘 */
+function makeParticles(canvasW, canvasH){
+  const geo = new THREE.BufferGeometry();
+  const N = 350, pos = new Float32Array(N*3);
+  for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*14; pos[i*3+1]=(Math.random()-.5)*9; pos[i*3+2]=(Math.random()-.5)*6-2; }
+  geo.setAttribute("position", new THREE.BufferAttribute(pos,3));
+  return new THREE.Points(geo, new THREE.PointsMaterial({color:0x5eead4, size:.02, transparent:true, opacity:.55}));
+}
+const stars = makeParticles(); scene.add(stars);
+
+/* 拖拽交互（主舞台） */
+let dragging=false, px=0, py=0, zoom=6.2;
+stage.addEventListener("pointerdown", e=>{ dragging=true; autoRotate=false; px=e.clientX; py=e.clientY; });
+addEventListener("pointerup", ()=>{ dragging=false; setTimeout(()=>autoRotate=true, 1600); });
+addEventListener("pointermove", e=>{
+  if(!dragging) return;
+  targetRotY += (e.clientX-px)*.008; targetRotX += (e.clientY-py)*.005;
+  targetRotX = Math.max(-.7, Math.min(.7, targetRotX));
+  px=e.clientX; py=e.clientY;
+});
+stage.addEventListener("wheel", e=>{ e.preventDefault(); zoom = Math.max(4, Math.min(9, zoom + e.deltaY*.004)); }, {passive:false});
+
+/* ---- 迷你舞台（配色实验室） ---- */
+const mCanvas = document.getElementById("miniStage");
+const mRenderer = new THREE.WebGLRenderer({canvas:mCanvas, antialias:true, alpha:true});
+mRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+mRenderer.setSize(380, 300, false);
+const mScene = new THREE.Scene();
+const mCamera = new THREE.PerspectiveCamera(38, 380/300, .1, 100);
+mCamera.position.set(0, 0, 6);
+mScene.add(new THREE.AmbientLight(0xffffff, .55));
+const mKey = new THREE.DirectionalLight(0xffffff, 1.1); mKey.position.set(3,4,5); mScene.add(mKey);
+const mRim = new THREE.DirectionalLight(0x818cf8, 1.2); mRim.position.set(-5,-2,-4); mScene.add(mRim);
+let mHp = buildHeadphone(); mScene.add(mHp);
+let mRotY = .5, mDrag = false, mpx = 0;
+mCanvas.addEventListener("pointerdown", e=>{ mDrag=true; mpx=e.clientX; });
+addEventListener("pointerup", ()=>{ mDrag=false; });
+addEventListener("pointermove", e=>{ if(mDrag){ mRotY += (e.clientX-mpx)*.01; mpx=e.clientX; } });
+
+/* ================= 换色 ================= */
+function applyColor(i){
+  curColor = i;
+  // 重建模型（材质随色板重建，引用简单直接）
+  scene.remove(hp); hp = buildHeadphone(); scene.add(hp);
+  mScene.remove(mHp); mHp = buildHeadphone(); mScene.add(mHp);
+  document.querySelectorAll(".sw").forEach((el,idx)=>el.classList.toggle("on", idx===i));
+}
+/* 渲染色卡 */
+document.getElementById("swatches").innerHTML = COLORS.map((c,i)=>
+  `<div class="sw ${i===0?"on":""}" style="background:${c.sw}" onclick="applyColor(${i})"><span class="nm">${c.name}</span></div>`).join("");
+
+/* ================= 渲染循环 ================= */
+function tick(t){
+  // 主舞台
+  if(autoRotate && !dragging) targetRotY += .0035;
+  rotY += (targetRotY-rotY)*.08; rotX += (targetRotX-rotX)*.08;
+  hp.rotation.y = rotY; hp.rotation.x = rotX;
+  const bob = Math.sin(t*.001)*.08;
+  hp.position.y = bob;
+  camera.position.z += (zoom-camera.position.z)*.08;
+  stars.rotation.y = t*.00004;
+  renderer.render(scene, camera);
+  // 迷你舞台
+  mHp.rotation.y = mRotY + Math.sin(t*.0006)*.25;
+  mHp.rotation.x = -.06 + Math.sin(t*.0009)*.04;
+  mHp.position.y = Math.sin(t*.0012)*.05;
+  mRenderer.render(mScene, mCamera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+addEventListener("resize", ()=>{
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+});
+
+/* ================= 滚动叙事 ================= */
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) e.target.classList.add("in"); }), {threshold:.15});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+// Hero 视差：滚动时模型缓慢下沉旋转
+addEventListener("scroll", ()=>{
+  const sy = scrollY / innerHeight;
+  if(sy < 1.2){ targetRotY = .6 + sy*2.2; targetRotX = -.08 + sy*.3; }
+});
+</script>
+</body>
+</html>
